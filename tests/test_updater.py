@@ -182,6 +182,56 @@ class DetectInstallMethodTests(unittest.TestCase):
             ["/usr/bin/python3", "-m", "pip", "install", "--upgrade", GIT_URL],
         )
 
+    def test_uv_archive_zip_uses_reinstall(self):
+        archive_url = "https://github.com/Quarta-feira/compressvid/archive/refs/heads/main.zip"
+        direct_url = json.dumps({"url": archive_url, "archive_info": {}})
+        info = detect_install_method(
+            executable="C:\\Users\\u\\.local\\share\\uv\\tools\\compressvid\\Scripts\\python.exe",
+            direct_url_json=direct_url,
+        )
+        self.assertEqual(info.method, "uv")
+        self.assertEqual(info.origin, archive_url)
+        self.assertEqual(info.upgrade_command, ["uv", "tool", "install", "--reinstall", archive_url])
+
+    def test_uv_and_pipx_git_vcs_still_use_upgrade(self):
+        direct_url = json.dumps({
+            "url": "https://github.com/Quarta-feira/compressvid.git",
+            "vcs_info": {"vcs": "git", "commit_id": "abc123"},
+        })
+        uv_info = detect_install_method(
+            executable="/home/u/.local/share/uv/tools/compressvid/bin/python",
+            direct_url_json=direct_url,
+        )
+        pipx_info = detect_install_method(
+            executable="/home/u/.local/pipx/venvs/compressvid/bin/python",
+            direct_url_json=direct_url,
+        )
+        self.assertEqual(uv_info.upgrade_command, ["uv", "tool", "upgrade", "compressvid"])
+        self.assertEqual(pipx_info.upgrade_command, ["pipx", "upgrade", "compressvid"])
+
+    def test_archive_url_variants_and_pip_force_reinstall(self):
+        cases = (
+            ("HTTPS://github.com/Quarta-feira/compressvid/archive/refs/heads/main.zip?download=1", {}),
+            ("https://codeload.github.com/Quarta-feira/compressvid/zip/refs/heads/main", {"archive_info": {}}),
+        )
+        for url, extra in cases:
+            direct_url = json.dumps({"url": url, **extra})
+            pip_info = detect_install_method(executable="/usr/bin/python3", direct_url_json=direct_url)
+            self.assertEqual(
+                pip_info.upgrade_command,
+                ["/usr/bin/python3", "-m", "pip", "install", "--upgrade", "--force-reinstall", url],
+            )
+
+    def test_pipx_archive_zip_uses_force_install(self):
+        archive_url = "https://github.com/Quarta-feira/compressvid/archive/refs/heads/main.zip"
+        direct_url = json.dumps({"url": archive_url, "archive_info": {}})
+        info = detect_install_method(
+            executable="/home/u/.local/pipx/venvs/compressvid/bin/python",
+            direct_url_json=direct_url,
+        )
+        self.assertEqual(info.method, "pipx")
+        self.assertEqual(info.upgrade_command, ["pipx", "install", "--force", archive_url])
+
     def test_uv_tool(self):
         with mock.patch.object(updater, "_read_direct_url_json", return_value=None), \
                 mock.patch.object(updater, "_distribution_exists", return_value=True):
@@ -570,6 +620,18 @@ class RunSelfUpdateTests(unittest.TestCase):
         text = "\n".join(lines)
         self.assertIn("Update failed with exit code 3.", text)
         self.assertIn("boom", text)
+
+    def test_windows_packaged_exe_archive_prints_reinstall_command(self):
+        archive_url = "https://github.com/Quarta-feira/compressvid/archive/refs/heads/main.zip"
+        runner = mock.Mock(side_effect=AssertionError("must not run"))
+        exit_code, lines = run_self_update(
+            executable="C:\\Users\\u\\.local\\share\\uv\\tools\\compressvid\\Scripts\\python.exe",
+            direct_url_json=json.dumps({"url": archive_url, "archive_info": {}}),
+            platform="win32", is_python_module=False, run_command=runner, lang="en",
+        )
+        self.assertEqual(exit_code, 0)
+        runner.assert_not_called()
+        self.assertIn(f"uv tool install --reinstall {archive_url}", "\n".join(lines))
 
     def test_windows_packaged_exe_never_self_overwrites(self):
         runner = mock.Mock(side_effect=AssertionError("must not run"))

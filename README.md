@@ -27,16 +27,20 @@ Every command below points at the canonical repository, `https://github.com/Quar
 ### `uv` (recommended)
 
 ```bash
-# Install from GitHub
+# Install from GitHub (HTTPS archive — works even without git on PATH or behind wrappers like Socket Firewall / sfw)
+uv tool install https://github.com/Quarta-feira/compressvid/archive/refs/heads/main.zip
+
+# Or install via Git URL (requires git on PATH)
 uv tool install git+https://github.com/Quarta-feira/compressvid.git
 
 # Editable install for development (from a local checkout)
 uv tool install --editable .
 
 # One-off run without installing
-uvx --from git+https://github.com/Quarta-feira/compressvid.git compressvid --help
+uvx --from https://github.com/Quarta-feira/compressvid/archive/refs/heads/main.zip compressvid --help
 
-# Upgrade
+# Upgrade (archive install vs. Git install)
+uv tool install --reinstall https://github.com/Quarta-feira/compressvid/archive/refs/heads/main.zip
 uv tool upgrade compressvid
 ```
 

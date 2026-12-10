@@ -82,16 +82,16 @@ def _clean_origin_url(url: str) -> str:
     return url
 
 
-def _parse_direct_url(json_text: str | None) -> tuple[str | None, bool]:
+def _parse_direct_url(json_text: str | None) -> tuple[str | None, bool, bool]:
     if not json_text:
-        return None, False
+        return None, False, False
     try:
         metadata = json.loads(json_text)
     except ValueError:
-        return None, False
+        return None, False, False
     url = metadata.get("url") if isinstance(metadata, dict) else None
     if not isinstance(url, str) or not url:
-        return None, False
+        return None, False, False
     origin = _clean_origin_url(url)
     vcs_info = metadata.get("vcs_info")
     if isinstance(vcs_info, dict):
@@ -99,7 +99,39 @@ def _parse_direct_url(json_text: str | None) -> tuple[str | None, bool]:
         if isinstance(vcs, str) and vcs and not origin.startswith(f"{vcs}+"):
             origin = f"{vcs}+{origin}"
     editable = isinstance(metadata.get("dir_info"), dict) and bool(metadata["dir_info"].get("editable"))
-    return origin, editable
+    has_archive_info = isinstance(metadata.get("archive_info"), dict)
+    return origin, editable, has_archive_info
+
+
+def _is_http_url(origin: str) -> bool:
+    parsed = urllib.parse.urlparse(origin)
+    return parsed.scheme in ("http", "https") and bool(parsed.netloc)
+
+
+def _is_http_archive(origin: str | None, has_archive_info: bool) -> bool:
+    if origin is None or not _is_http_url(origin):
+        return False
+    if has_archive_info:
+        return True
+    return urllib.parse.urlparse(origin).path.lower().endswith((".zip", ".tar.gz", ".tgz", ".whl"))
+
+
+def _uv_upgrade_command(origin: str | None, is_archive: bool) -> list[str]:
+    if is_archive and origin is not None:
+        return ["uv", "tool", "install", "--reinstall", origin]
+    return ["uv", "tool", "upgrade", PACKAGE_NAME]
+
+
+def _pipx_upgrade_command(origin: str | None, is_archive: bool) -> list[str]:
+    if is_archive and origin is not None:
+        return ["pipx", "install", "--force", origin]
+    return ["pipx", "upgrade", PACKAGE_NAME]
+
+
+def _pip_upgrade_command(interpreter: str, origin: str | None, is_archive: bool) -> list[str]:
+    if is_archive and origin is not None:
+        return [interpreter, "-m", "pip", "install", "--upgrade", "--force-reinstall", origin]
+    return [interpreter, "-m", "pip", "install", "--upgrade", origin or PACKAGE_NAME]
 
 
 def detect_install_method(
@@ -110,14 +142,15 @@ def detect_install_method(
     """Detect how compressvid was installed and how it should be upgraded."""
     interpreter = executable or sys.executable
     raw_json = direct_url_json if direct_url_json is not None else read_direct_url()
-    origin, editable = _parse_direct_url(raw_json)
+    origin, editable, has_archive_info = _parse_direct_url(raw_json)
     if editable:
         return InstallInfo("editable_git", origin, ["git", "pull", "--ff-only"])
+    is_archive = _is_http_archive(origin, has_archive_info)
     normalized = _normalized_path_text(interpreter)
     if "/uv/tools/" in normalized:
-        return InstallInfo("uv", origin, ["uv", "tool", "upgrade", PACKAGE_NAME])
+        return InstallInfo("uv", origin, _uv_upgrade_command(origin, is_archive))
     if "pipx/venvs/" in normalized:
-        return InstallInfo("pipx", origin, ["pipx", "upgrade", PACKAGE_NAME])
+        return InstallInfo("pipx", origin, _pipx_upgrade_command(origin, is_archive))
     if direct_url_json is not None or has_distribution():
-        return InstallInfo("pip", origin, [interpreter, "-m", "pip", "install", "--upgrade", origin or PACKAGE_NAME])
+        return InstallInfo("pip", origin, _pip_upgrade_command(interpreter, origin, is_archive))
     return InstallInfo("unknown", origin, None)

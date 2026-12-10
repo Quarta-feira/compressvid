@@ -27,16 +27,20 @@ Todos os comandos abaixo apontam para o repositório oficial, `https://github.co
 ### `uv` (recomendado)
 
 ```bash
-# Instalar pelo GitHub
+# Instalar pelo GitHub (arquivo .zip HTTPS — funciona mesmo sem git no PATH ou sob wrappers como Socket Firewall / sfw)
+uv tool install https://github.com/Quarta-feira/compressvid/archive/refs/heads/main.zip
+
+# Ou instalar via URL Git (exige git no PATH)
 uv tool install git+https://github.com/Quarta-feira/compressvid.git
 
 # Instalação editável para desenvolvimento (a partir de um clone local)
 uv tool install --editable .
 
 # Execução avulsa, sem instalar
-uvx --from git+https://github.com/Quarta-feira/compressvid.git compressvid --help
+uvx --from https://github.com/Quarta-feira/compressvid/archive/refs/heads/main.zip compressvid --help
 
-# Atualizar
+# Atualizar (instalação via arquivo .zip HTTPS vs. via Git)
+uv tool install --reinstall https://github.com/Quarta-feira/compressvid/archive/refs/heads/main.zip
 uv tool upgrade compressvid
 ```
 
