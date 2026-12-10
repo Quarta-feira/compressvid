@@ -1,0 +1,30 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - '**.md'
+  pull_request:
+    paths-ignore:
+      - '**.md'
+
+jobs:
+  test:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Pester 3.4.0
+        shell: pwsh
+        run: Install-Module -Name Pester -RequiredVersion 3.4.0 -Force -SkipPublisherCheck -Scope CurrentUser
+
+      - name: Install ffmpeg
+        shell: pwsh
+        run: choco install ffmpeg --no-progress
+
+      - name: Run tests
+        shell: pwsh
+        run: pwsh -NoProfile -File tests/run_compress_vid_tests.ps1
