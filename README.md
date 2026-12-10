@@ -6,6 +6,8 @@ Batch-compress videos into MP4 (`H.264` + `AAC`, with `faststart`) from the comm
 
 The tool is pure Python 3 (standard library only), so there is nothing to build: install it once and call `compressvid` from any folder.
 
+![Terminal output from compressvid converting three sample videos and reporting total size savings](docs/demo.svg)
+
 ---
 
 ## Prerequisites

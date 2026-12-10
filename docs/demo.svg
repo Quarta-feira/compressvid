@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1232" height="553" viewBox="0 0 1232 553" role="img" aria-labelledby="title desc">
+  <title id="title">compressvid terminal demo</title>
+  <desc id="desc">The compressvid command converts three sample videos and reduces the total size from 16.34 MB to 3.48 MB, a 78.71% reduction.</desc>
+  <rect x="1" y="1" width="1230" height="551" rx="15" fill="#0c1422" stroke="#33445c" stroke-width="2"/>
+  <path d="M16 2H1216Q1230 2 1230 16V47H2V16Q2 2 16 2Z" fill="#192638"/>
+  <path d="M2 47H1230" stroke="#33445c"/>
+  <circle cx="25" cy="25" r="5" fill="#fb8795"/>
+  <circle cx="44" cy="25" r="5" fill="#f5cd80"/>
+  <circle cx="63" cy="25" r="5" fill="#80e0b0"/>
+  <text x="616" y="30" fill="#d2dded" text-anchor="middle" font-family="sans-serif" font-size="14">Terminal</text>
+  <g fill="#eef4ff" font-family="DejaVu Sans Mono, Consolas, monospace" font-size="16" xml:space="preserve">
+    <text x="25" y="79" fill="#87d8ff">$ compressvid ./videos</text>
+    <text x="25" y="121" fill="#b1d8ff">Processing: /workspace/videos/sample-bars.mkv -&gt; /workspace/videos/sample-bars-720p-optimized.mp4</text>
+    <text x="25" y="142" fill="#a9b9ce">frame=  150 fps=0.0 q=-1.0 Lsize=      88KiB time=00:00:05.00 bitrate= 144.2kbits/s speed=10.9x elapsed=0:00:00.45</text>
+    <text x="25" y="163">Finished: /workspace/videos/sample-bars-720p-optimized.mp4 (350.17 KB -&gt; 88.01 KB)</text>
+    <text x="25" y="184" fill="#b1d8ff">Processing: /workspace/videos/sample-motion.avi -&gt; /workspace/videos/sample-motion-720p-optimized.mp4</text>
+    <text x="25" y="205" fill="#a9b9ce">Preserving compatible AAC audio.</text>
+    <text x="25" y="226" fill="#a9b9ce">frame=  270 fps=205 q=-1.0 Lsize=    3257KiB time=00:00:09.02 bitrate=2956.4kbits/s speed=6.84x elapsed=0:00:01.31</text>
+    <text x="25" y="247">Finished: /workspace/videos/sample-motion-720p-optimized.mp4 (14.83 MB -&gt; 3.18 MB)</text>
+    <text x="25" y="268" fill="#b1d8ff">Processing: /workspace/videos/sample-pattern.mov -&gt; /workspace/videos/sample-pattern-720p-optimized.mp4</text>
+    <text x="25" y="289" fill="#a9b9ce">Preserving compatible AAC audio.</text>
+    <text x="25" y="310" fill="#a9b9ce">frame=  210 fps=0.0 q=-1.0 Lsize=     216KiB time=00:00:07.01 bitrate= 252.1kbits/s speed=13.2x elapsed=0:00:00.53</text>
+    <text x="25" y="331">Finished: /workspace/videos/sample-pattern-720p-optimized.mp4 (1.16 MB -&gt; 216.01 KB)</text>
+    <text x="25" y="373" fill="#80e0b0">Processing finished, no errors.</text>
+    <text x="25" y="415">This run: 3 files, 3 converted, 0 ignored.</text>
+    <text x="25" y="436">Originals: kept alongside output: 3.</text>
+    <text x="25" y="478">Accepted conversions: 16.34 MB -&gt; 3.48 MB.</text>
+    <text x="25" y="499" fill="#80e0b0">Reduction of files: 12.86 MB (78.71%).</text>
+    <text x="25" y="520">Additional disk space occupied: 3.48 MB; originals kept.</text>
+  </g>
+</svg>

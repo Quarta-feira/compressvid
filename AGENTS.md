@@ -1,3 +1,11 @@
+## Privacy and Secrets
+
+- This is a public repository. NEVER commit or leave private or sensitive information in tracked files, tests, fixtures, comments, or docs.
+- No secrets: API keys, tokens, passwords, private keys (`.pem`, `.key`, `id_rsa`), or `.env` files.
+- No personal data (PII): real emails, CPFs, phone numbers, real person names, or private addresses. Use clearly synthetic fixtures (`example.com`, fictitious names and CNPJs).
+- No local machine paths (`/home/<user>/`, `/Users/<user>/`, `C:\Users\<user>\`) or internal/private network IPs.
+- Run tests before committing, it includes the automated privacy scan.
+
 ## Code style
 
 - Functions: 4-20 lines. Split if longer.

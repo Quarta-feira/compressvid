@@ -6,6 +6,8 @@ Compacta vídeos em lote para MP4 (`H.264` + `AAC`, com `faststart`) direto da l
 
 É Python 3 puro (somente biblioteca padrão), então não há nada para compilar: instale uma vez e chame `compressvid` de qualquer pasta.
 
+![Saída do terminal com o compressvid convertendo três vídeos de exemplo e mostrando a redução total de tamanho](docs/demo.svg)
+
 ---
 
 ## Pré-requisitos
