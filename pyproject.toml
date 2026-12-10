@@ -7,9 +7,11 @@ name = "compressvid"
 version = "0.1.0"
 description = "Batch-compress videos to H.264/AAC MP4 with faststart, GPU fallback, and a size/savings policy."
 readme = "README.md"
+license = { file = "LICENSE" }
 requires-python = ">=3.10"
 dependencies = []
 classifiers = [
+    "License :: OSI Approved :: MIT License",
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3 :: Only",
     "Operating System :: OS Independent",
