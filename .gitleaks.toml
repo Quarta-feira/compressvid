@@ -1,0 +1,10 @@
+title = "Gitleaks config"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Arquivos ignorados por padrão"
+paths = [
+  '''^\.gitleaks\.toml$''',
+]
