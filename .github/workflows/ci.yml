@@ -26,7 +26,11 @@ jobs:
 
       - name: Install ffmpeg (Ubuntu)
         if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+        run: |
+          # Avoid transient 403s from the preconfigured Microsoft apt repo on GitHub runners (PR #10).
+          sudo rm -f /etc/apt/sources.list.d/microsoft*.list /etc/apt/sources.list.d/microsoft*.sources
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ffmpeg
 
       - name: Install ffmpeg (Windows)
         if: runner.os == 'Windows'
