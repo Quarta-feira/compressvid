@@ -621,30 +621,6 @@ class RunSelfUpdateTests(unittest.TestCase):
         self.assertIn("Update failed with exit code 3.", text)
         self.assertIn("boom", text)
 
-    def test_windows_packaged_exe_archive_prints_reinstall_command(self):
-        archive_url = "https://github.com/Quarta-feira/compressvid/archive/refs/heads/main.zip"
-        runner = mock.Mock(side_effect=AssertionError("must not run"))
-        exit_code, lines = run_self_update(
-            executable="C:\\Users\\u\\.local\\share\\uv\\tools\\compressvid\\Scripts\\python.exe",
-            direct_url_json=json.dumps({"url": archive_url, "archive_info": {}}),
-            platform="win32", is_python_module=False, run_command=runner, lang="en",
-        )
-        self.assertEqual(exit_code, 0)
-        runner.assert_not_called()
-        self.assertIn(f"uv tool install --reinstall {archive_url}", "\n".join(lines))
-
-    def test_windows_packaged_exe_never_self_overwrites(self):
-        runner = mock.Mock(side_effect=AssertionError("must not run"))
-        exit_code, lines = run_self_update(
-            executable="C:\\Users\\u\\.local\\share\\uv\\tools\\compressvid\\Scripts\\python.exe",
-            platform="win32", is_python_module=False, run_command=runner, lang="en",
-        )
-        self.assertEqual(exit_code, 0)
-        runner.assert_not_called()
-        text = "\n".join(lines)
-        self.assertIn("skipped to avoid file lock errors", text)
-        self.assertIn("uv tool upgrade compressvid", text)
-
     def test_windows_python_module_invocation_runs_upgrade(self):
         calls = []
 

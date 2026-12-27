@@ -7,13 +7,12 @@ responses), and ``--update`` upgrades with the same package manager that
 installed the tool: ``git pull --ff-only`` for editable Git checkouts,
 ``uv tool upgrade``, ``pipx upgrade``, or ``python -m pip install --upgrade``.
 On Windows, a packaged ``compressvid.exe`` never overwrites itself mid-run; it
-prints the detected upgrade command instead.
+hands the upgrade command to PowerShell before exiting.
 """
 
 import json
 import os
 import re
-import shlex
 import subprocess
 import sys
 import time
@@ -23,6 +22,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
+from .windows_update import start_windows_update
 from .i18n import translate
 from .install_info import (
     PACKAGE_NAME as _PACKAGE_NAME,
@@ -69,8 +69,8 @@ MESSAGES: dict[str, dict[str, str]] = {
         "git_unavailable": "Could not run git in '{directory}'.",
         "git_dirty": "Refusing to update: the Git working tree has local changes.",
         "git_dirty_hint": "Commit or stash your changes, then run 'compressvid --update' again.",
-        "windows_exe_locked": "Self-update of a packaged compressvid.exe on Windows is skipped "
-                              "to avoid file lock errors.",
+        "windows_pending": "PowerShell will update compressvid after it exits. Keep this terminal open until the update finishes.",
+        "windows_timeout": "Timed out waiting for compressvid.exe to close.",
         "run_manually": "Run this command manually to upgrade:",
         "command_line": "  {command}",
         "unknown_install": "Could not detect how compressvid was installed.",
@@ -104,8 +104,8 @@ MESSAGES: dict[str, dict[str, str]] = {
         "git_unavailable": "Nao foi possivel executar git em '{directory}'.",
         "git_dirty": "Recusando atualizar: a arvore de trabalho Git tem alteracoes locais.",
         "git_dirty_hint": "Faca commit ou stash das alteracoes e execute 'compressvid --update' novamente.",
-        "windows_exe_locked": "A atualizacao automatica do compressvid.exe empacotado no Windows "
-                              "e evitada para impedir erros de arquivo bloqueado.",
+        "windows_pending": "O PowerShell vai atualizar o compressvid apos a saida. Mantenha o terminal aberto ate a conclusao.",
+        "windows_timeout": "Tempo esgotado aguardando o fechamento do compressvid.exe.",
         "run_manually": "Execute este comando manualmente para atualizar:",
         "command_line": "  {command}",
         "unknown_install": "Nao foi possivel detectar como o compressvid foi instalado.",
@@ -329,12 +329,6 @@ def _default_command_runner(cwd: str | None = None) -> CommandRunner:
     return run_command
 
 
-def _format_command_for_display(command: list[str], system_platform: str) -> str:
-    if system_platform == "win32":
-        return subprocess.list2cmdline(command)
-    return shlex.join(command)
-
-
 def _method_label(method: str, lang: str | None) -> str:
     return _tr(f"method_{method}", lang)
 
@@ -374,13 +368,24 @@ def _run_upgrade_command(run: CommandRunner, command: list[str], lang: str | Non
     return exit_code, lines
 
 
-def _windows_locked_lines(info: InstallInfo, system_platform: str, lang: str | None) -> list[str]:
-    lines = [_tr("windows_exe_locked", lang)]
-    if info.upgrade_command:
-        lines.append(_tr("run_manually", lang))
-        lines.append(_tr("command_line", lang, command=_format_command_for_display(info.upgrade_command, system_platform)))
-        return lines
-    return lines + [_tr("unknown_install", lang), *_manual_upgrade_lines(lang)]
+WindowsStarter = Callable[[list[str], dict[str, str]], None]
+
+
+def _handoff_update(
+    command: list[str], lang: str | None, start: WindowsStarter,
+) -> tuple[int, list[str]]:
+    manual = [_tr("run_manually", lang), _tr("command_line", lang, command=subprocess.list2cmdline(command))]
+    messages = {
+        "success": _tr("update_success", lang),
+        "failure": _tr("update_failed", lang, code="{0}"),
+        "timeout": _tr("windows_timeout", lang),
+        "manual": "\n".join(manual),
+    }
+    try:
+        start(command, messages)
+    except OSError as error:
+        return 1, [str(error), *manual]
+    return 0, [_tr("windows_pending", lang)]
 
 
 def _update_editable_git(
@@ -402,14 +407,16 @@ def _update_editable_git(
 def run_self_update(
     *, lang: str | None = None, executable: str | None = None, direct_url_json: str | None = None,
     platform: str | None = None, is_python_module: bool | None = None, run_command: CommandRunner | None = None,
+    start_windows: WindowsStarter = start_windows_update,
 ) -> tuple[int, list[str]]:
-    """Upgrade compressvid with the package manager that installed it."""
+    """Use the original package manager, e.g. run_self_update(lang="en")."""
     system_platform = sys.platform if platform is None else platform
     info = detect_install_method(executable=executable, direct_url_json=direct_url_json)
     warnings = format_duplicate_warning_lines(find_path_executables(platform=system_platform), lang)
     module_invocation = _invoked_as_python_module() if is_python_module is None else is_python_module
-    if system_platform == "win32" and info.method != "editable_git" and not module_invocation:
-        return 0, warnings + _windows_locked_lines(info, system_platform, lang)
+    if system_platform == "win32" and info.method != "editable_git" and not module_invocation and info.upgrade_command:
+        code, lines = _handoff_update(info.upgrade_command, lang, start_windows)
+        return code, warnings + lines
     if info.method == "editable_git":
         code, lines = _update_editable_git(info, run_command, lang)
         return code, warnings + lines
