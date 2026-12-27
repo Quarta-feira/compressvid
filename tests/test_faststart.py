@@ -126,7 +126,7 @@ class FaststartTests(unittest.TestCase):
                     validate_copied_layout(self.source_snapshot, copy)
 
     @patch("compressvid.faststart.get_copied_stream_hashes")
-    @patch("compressvid.faststart.probe_snapshot")
+    @patch("compressvid.faststart.probe_batch_snapshot")
     def test_validation_requires_faststart_size_limit_and_identical_hashes(self, probe, hashes):
         probe.return_value = self.source_snapshot
         hashes.return_value = self.hashes
@@ -146,7 +146,7 @@ class FaststartTests(unittest.TestCase):
             validate_faststart_copy("ffmpeg", "ffprobe", self.source_snapshot, self.source, copy, self.ratio)
 
     @patch("compressvid.faststart.get_copied_stream_hashes")
-    @patch("compressvid.faststart.probe_snapshot")
+    @patch("compressvid.faststart.probe_batch_snapshot")
     @patch("compressvid.faststart.subprocess.run")
     def test_applies_only_valid_copy_and_cleans_part(self, run, probe, hashes):
         probe.return_value = self.source_snapshot
@@ -175,7 +175,7 @@ class FaststartTests(unittest.TestCase):
 
     @patch("compressvid.faststart.atomic_replace_with_retry")
     @patch("compressvid.faststart.get_copied_stream_hashes")
-    @patch("compressvid.faststart.probe_snapshot")
+    @patch("compressvid.faststart.probe_batch_snapshot")
     @patch("compressvid.faststart.subprocess.run")
     def test_failures_preserve_source_and_clean_unique_parts(self, run, probe, hashes, replace):
         probe.return_value = self.source_snapshot

@@ -30,7 +30,7 @@ from .policy import (
     get_target_height,
     is_file_faststart,
     meets_source_requirements,
-    probe_snapshot,
+    probe_batch_snapshot,
     select_audio_arguments,
     validate_converted_snapshot,
 )
@@ -305,7 +305,7 @@ class _Batch:
 
     def _inspect_source(self, source: Path) -> _SourcePlan | None:
         try:
-            snapshot = probe_snapshot(self.ffprobe, source)
+            snapshot = probe_batch_snapshot(self.ffprobe, source)
             picture = _video_stream(snapshot)
             audio_args = select_audio_arguments(snapshot)
             audio_ready = audio_args == ["-c:a", "copy"] or not any(
@@ -331,7 +331,7 @@ class _Batch:
 
     def _validate_and_promote(self, source: Path, part: Path, plan: _SourcePlan) -> tuple[Path, int, int, dict[str, str]] | None:
         original_bytes, converted_bytes = source.stat().st_size, part.stat().st_size
-        result = probe_snapshot(self.ffprobe, part)
+        result = probe_batch_snapshot(self.ffprobe, part)
         validate_converted_snapshot(plan.snapshot, result, self.config.max_height)
         if not is_file_faststart(part):
             raise ValueError(self.message("no_faststart", path=part))

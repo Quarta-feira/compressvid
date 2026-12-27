@@ -65,9 +65,30 @@ def _parse_probe_json(raw_stdout: str, source_path: Path) -> dict[str, object]:
     return snapshot
 
 
-def probe_snapshot(ffprobe_cmd: str, source_path: Path) -> dict:
+def probe_snapshot(ffprobe_cmd: str, source_path: Path) -> dict[str, object]:
+    """Read complete metadata, including tags, for callers inspecting a file.
+
+    Example: ``probe_snapshot("ffprobe", Path("clip.mp4"))``
+    """
+    return _probe_media(ffprobe_cmd, source_path, ["-show_streams", "-show_format"])
+
+
+def probe_batch_snapshot(ffprobe_cmd: str, source_path: Path) -> dict[str, object]:
+    """Read only fields used for batch decisions and remux validation.
+
+    Example: ``probe_batch_snapshot("ffprobe", Path("clip.mp4"))``
+    """
+    entries = (
+        "stream=codec_type,codec_name,profile,width,height,pix_fmt,channels,sample_rate,"
+        "level,bit_rate,color_range,sample_aspect_ratio"
+        ":stream_side_data=side_data_type,rotation:format=format_name,duration"
+    )
+    return _probe_media(ffprobe_cmd, source_path, ["-show_entries", entries])
+
+
+def _probe_media(ffprobe_cmd: str, source_path: Path, fields: list[str]) -> dict[str, object]:
     result = subprocess.run(
-        [ffprobe_cmd, "-v", "error", "-show_streams", "-show_format", "-of", "json", str(source_path)],
+        [ffprobe_cmd, "-v", "error", *fields, "-of", "json", str(source_path)],
         capture_output=True, encoding="utf-8", errors="replace",
     )
     if result.returncode:

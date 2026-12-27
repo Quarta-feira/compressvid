@@ -7,7 +7,9 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from compressvid.faststart import get_copied_stream_hashes
-from compressvid.policy import is_file_faststart, probe_snapshot, validate_converted_snapshot
+from compressvid.policy import (
+    is_file_faststart, probe_batch_snapshot, probe_snapshot, validate_converted_snapshot,
+)
 from compressvid.runner import RunConfig, run_batch
 
 
@@ -38,6 +40,22 @@ class CompressionIntegrationTests(unittest.TestCase):
         )
         self.assertEqual(result.exit_code, 0, out.getvalue() + err.getvalue())
         return result.counts, out.getvalue()
+
+    def test_batch_probe_retains_rotation_without_copying_tags(self) -> None:
+        source = self.root / "source.mp4"
+        rotated = self.root / "rotated.mp4"
+        self.ffmpeg("-f", "lavfi", "-i", "color=size=64x32", "-frames:v", "1", source)
+        # Older FFmpeg releases set rotation via stream metadata.
+        if "display_rotation" in self.ffmpeg("-h", "full"):
+            rotation = ["-display_rotation", "90", "-i", source]
+        else:
+            rotation = ["-i", source, "-metadata:s:v:0", "rotate=90"]
+        self.ffmpeg(*rotation, "-c", "copy", "-metadata", "title=example", rotated)
+        full = probe_snapshot(FFPROBE, rotated)
+        batch = probe_batch_snapshot(FFPROBE, rotated)
+        self.assertEqual(full["format"]["tags"]["title"], "example")
+        self.assertNotIn("tags", batch["format"])
+        self.assertEqual(abs(batch["streams"][0]["side_data_list"][0]["rotation"]), 90)
 
     def test_audio_range_scaling_and_idempotency(self):
         stereo = ["-c:a", "aac", "-b:a", "96k", "-ac", "2", "-ar", "48000"]
