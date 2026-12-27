@@ -73,7 +73,7 @@ class RunnerTests(unittest.TestCase):
 
     def test_discovery_orders_supported_files_and_only_prunes_root_original(self):
         paths = ["z.MP4", "sub/original/a.MOV", "a.MkV", "sub/m.AVI", "original/hidden.mp4"]
-        for name in paths + ["not-a-video.MP3"]:
+        for name in paths + ["not-a-video.MP3", ".mp4", "sub/.mov", "clip.mp4.part"]:
             self.make_file(name)
         (self.root / "directory.webm").mkdir()
         if os.name != "nt":
