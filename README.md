@@ -104,7 +104,7 @@ On WSL2 and Linux servers, the equivalent cleanup is removing any old `alias com
 | --- | --- |
 | `compressvid --version` | Prints installed version, detected install method, and warns about duplicate executables on `PATH`. |
 | `compressvid --check-update` | Queries the latest GitHub release now (bypasses the cache), reporting any newer version. Handles offline/404/rate-limit cleanly. |
-| `compressvid --update` | Upgrades using the **same** package manager it was installed with (`uv tool upgrade`, `pipx upgrade`, `python -m pip install --upgrade`, or `git pull` for editable installs). On Windows, a packaged `compressvid.exe` prints the exact upgrade command instead of risking a locked-file failure. |
+| `compressvid --update` | Upgrades using the **same** package manager it was installed with (`uv tool upgrade`, `pipx upgrade`, `python -m pip install --upgrade`, or `git pull` for editable installs). On Windows, PowerShell waits for `compressvid.exe` to exit and then runs the update. Keep the terminal open for the result. A zero exit code from the launcher only confirms that PowerShell started. |
 | `compressvid --no-update-check` | Skips the automatic post-run check for this run. Equivalent to `COMPRESSVID_NO_UPDATE_CHECK=1`. |
 
 After a run, `compressvid` performs a **cached** update check (24-hour TTL, short backoff on failures) and prints a non-intrusive notice if a newer release exists. The notice is suppressed automatically under `--quiet`, non-TTY stdout, `--dry-run`, `--no-update-check`, or when `COMPRESSVID_NO_UPDATE_CHECK=1` is set.
