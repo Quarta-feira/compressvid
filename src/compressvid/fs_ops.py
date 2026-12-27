@@ -5,6 +5,7 @@ import os
 import platform
 import shutil
 import time
+from collections.abc import Iterator
 from pathlib import Path
 
 
@@ -106,17 +107,25 @@ def _raise_walk_error(error: OSError) -> None:
     raise error
 
 
+def _candidate_paths(target_dir: Path, recurse: bool, extensions: tuple[str, ...]) -> Iterator[Path]:
+    if not recurse:
+        with os.scandir(target_dir) as entries:
+            yield from (target_dir / entry.name for entry in entries if entry.name.lower().endswith(extensions))
+        return
+    for root, directories, files in os.walk(target_dir, followlinks=False, onerror=_raise_walk_error):
+        directory = Path(root)
+        if directory == target_dir:
+            directories[:] = [name for name in directories if os.path.normcase(name) != "original"]
+        yield from (directory / name for name in files if name.lower().endswith(extensions))
+
+
 def discover_video_files(target_dir: Path, recurse: bool, extensions: tuple[str, ...]) -> list[Path]:
-    """Return deterministically sorted video files under *target_dir*, pruning root ``original/``."""
-    candidates: list[Path] = []
-    if recurse:
-        for root, directories, files in os.walk(target_dir, followlinks=False, onerror=_raise_walk_error):
-            directory = Path(root)
-            if directory == target_dir:
-                directories[:] = [name for name in directories if os.path.normcase(name) != "original"]
-            candidates.extend(directory / name for name in files)
-    else:
-        candidates.extend(target_dir.iterdir())
+    """Sort videos before encoding so new outputs cannot re-enter the batch.
+
+    Example: ``discover_video_files(Path("."), True, (".mp4",))``
+    """
+    candidates = _candidate_paths(target_dir, recurse, extensions)
+    # A bare dotfile like ".mp4" matches the cheap name filter but has no suffix.
     return sorted(
         (path for path in candidates if path.suffix.lower() in extensions and path.is_file()),
         key=lambda path: path.relative_to(target_dir).as_posix(),
