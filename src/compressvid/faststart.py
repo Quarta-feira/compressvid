@@ -7,7 +7,7 @@ from pathlib import Path
 from uuid import uuid4
 
 from .fs_ops import atomic_replace_with_retry
-from .policy import get_size_rejection, is_file_faststart, probe_snapshot, validate_duration
+from .policy import get_size_rejection, is_file_faststart, probe_batch_snapshot, validate_duration
 
 
 _COPIED_PROPERTIES = (
@@ -47,7 +47,7 @@ def validate_faststart_copy(
     ffmpeg_cmd: str, ffprobe_cmd: str, source_snapshot: dict, source_path: Path,
     copy_path: Path, max_size_ratio: Decimal,
 ) -> None:
-    copy_snapshot = probe_snapshot(ffprobe_cmd, copy_path)
+    copy_snapshot = probe_batch_snapshot(ffprobe_cmd, copy_path)
     validate_copied_layout(source_snapshot, copy_snapshot)
     if not is_file_faststart(copy_path):
         raise ValueError(f"Expected moov before mdat in '{copy_path}'.")

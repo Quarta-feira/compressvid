@@ -65,7 +65,7 @@ class RunnerTests(unittest.TestCase):
             Path(args[-1]).write_bytes(b"\x00\x00\x00\x08moov")
             return (1 if "h264_nvenc" in args else 0), ""
 
-        probe_patch = patch("compressvid.runner.probe_snapshot", side_effect=probe)
+        probe_patch = patch("compressvid.runner.probe_batch_snapshot", side_effect=probe)
         command_patch = patch("compressvid.runner._Batch.run_ffmpeg", autospec=True, side_effect=ffmpeg)
         self.addCleanup(probe_patch.stop)
         self.addCleanup(command_patch.stop)
@@ -224,7 +224,7 @@ class RunnerTests(unittest.TestCase):
 
     def test_probe_failure_counts_and_returns_processing_error(self):
         source = self.make_file("broken.mp4")
-        with patch("compressvid.runner.probe_snapshot", side_effect=ValueError("bad source")):
+        with patch("compressvid.runner.probe_batch_snapshot", side_effect=ValueError("bad source")):
             result = self.batch()
         self.assertEqual(result.exit_code, 2)
         self.assertEqual(result.counts.source_errors, 1)
@@ -265,7 +265,7 @@ class RunnerTests(unittest.TestCase):
                         if timeout is not None:
                             raise subprocess.TimeoutExpired("ffmpeg", timeout)
 
-                with patch("compressvid.runner.probe_snapshot", return_value=snapshot()), patch(
+                with patch("compressvid.runner.probe_batch_snapshot", return_value=snapshot()), patch(
                     "compressvid.runner.subprocess.Popen", Child,
                 ):
                     result = self.batch(delete_original=True)
