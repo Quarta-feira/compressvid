@@ -1,16 +1,44 @@
 repos:
   - repo: https://github.com/gitleaks/gitleaks
-    rev: v8.24.2
+    rev: d5c275d6b2140fcb59bc3f58b8dd5350f5b19df6 # v8.24.2
     hooks:
       - id: gitleaks
 
   - repo: https://github.com/pre-commit/pre-commit-hooks
-    rev: v5.0.0
+    rev: cef0300fd0fc4d2a87a85fa2093c6b283ea36f4b # v5.0.0
     hooks:
       - id: detect-private-key
       - id: check-added-large-files
-        args: ['--maxkb=1024']
+        args: ['--maxkb=5120']
       - id: check-merge-conflict
       - id: check-yaml
+        args: ['--allow-multiple-documents']
+      - id: check-toml
+      - id: check-case-conflict
+      - id: check-json
+        exclude: '(^|/)(\.vscode/.*|tsconfig(\.[^/]+)?|jsconfig|devcontainer)\.json$'
       - id: no-commit-to-branch
-        args: ['--branch', 'main', '--branch', 'master']
+        args: ["--branch", "main", "--branch", "master"]
+
+  - repo: local
+    hooks:
+      - id: block-sensitive-files
+        name: Block local env, key, session, and state files
+        entry: >-
+          Commit bloqueado: remova arquivos locais de ambiente (.env), chaves
+          privadas, sessão/cookies ou estado Terraform (ou use sufixo
+          .example/.sample/.template).
+        language: fail
+        files: '(^|/)(\.env(\.[^/]+)?|\.envrc|id_(rsa|ed25519|ecdsa|dsa)|\.?netrc|cookies\.txt|(auth|session|storage)[-_]?state\.json|\.claude/settings\.local\.json)$|\.(pem|key|p12|pfx|jks|keystore|kdbx|tfstate(\.[^/]+)?|tfvars)$'
+        exclude: '(^|/)(\.env\.(example|sample|template|dist)|.*\.(example|sample|template))$'
+      - id: require-noreply-email
+        name: Require GitHub noreply commit email
+        entry: >-
+          python -c "import re, subprocess, sys;
+          ids = [subprocess.run(['git', 'var', v], capture_output=True, text=True) for v in ('GIT_AUTHOR_IDENT', 'GIT_COMMITTER_IDENT')];
+          emails = [m.group(1) for r in ids if r.returncode == 0 for m in [re.search(r'<([^>]+)>', r.stdout)] if m];
+          ok = len(emails) == 2 and all(re.fullmatch(r'[^<>\s]+@users\.noreply\.github\.com', e, re.I) for e in emails);
+          sys.exit(0 if ok else 'Commit bloqueado: configure git user.email com *@users.noreply.github.com.')"
+        language: python
+        pass_filenames: false
+        always_run: true

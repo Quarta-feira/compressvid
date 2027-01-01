@@ -8,3 +8,71 @@ description = "Arquivos ignorados por padrão"
 paths = [
   '''^\.gitleaks\.toml$''',
 ]
+
+# Regras extras contra vazamento de ambiente local e dados pessoais.
+# Use `# gitleaks:allow` na linha ou [[rules.allowlists]] para exceções legítimas.
+[[rules]]
+id = "windows-local-account"
+description = "Nome de conta ou máquina local do Windows (ex.: win11\\usuario, DESKTOP-XXX\\usuario)"
+regex = '''(?i)\b(?:win1[01]|win-[a-z0-9]{4,}|desktop-[a-z0-9]{4,}|laptop-[a-z0-9]{4,}|workstation-[a-z0-9]{4,}|azuread|microsoftaccount)\\{1,2}([a-z0-9._-]{2,})\b'''
+secretGroup = 1
+[[rules.allowlists]]
+regexTarget = "secret"
+regexes = [
+  '''(?i)^(?:user|username|usuario|youruser|your-user|you|example|sample|placeholder|admin|administrator|default|guest|test|owner|name)$''',
+]
+
+[[rules]]
+id = "windows-user-path"
+description = "Caminho local de perfil de usuário do Windows (C:\\Users\\<usuario> ou /mnt/c/Users/<usuario>)"
+regex = '''(?i)(?:[a-z]:(?:\\{1,2}|/)|/mnt/[a-z]/)users(?:\\{1,2}|/)([a-z0-9._-]{2,})(?:[\\/\s"'`:;,)\]}]|$)'''
+secretGroup = 1
+[[rules.allowlists]]
+regexTarget = "secret"
+regexes = [
+  '''(?i)^(?:public|default|all|runneradmin|runner|containeradministrator|containeruser|administrator|wdagutilityaccount|user|username|usuario|youruser|your-user|you|example|sample|placeholder|test|alice|bob|foo|bar|name|me|dev|owner)$''',
+]
+
+[[rules]]
+id = "posix-home-path"
+description = "Caminho local de diretório pessoal Linux ou macOS (/home/<usuario> ou /Users/<usuario>)"
+# secretGroup captura apenas o usuário para evitar supressão pelo allowlist padrão de "home" no Gitleaks.
+regex = '''(?m)(?:^|[\s"'`(=,:;\[{]|file://)/(?:home|Users)/([A-Za-z0-9._-]{2,})(?:[/\s"'`:;,)\]}]|$)'''
+secretGroup = 1
+[[rules.allowlists]]
+regexTarget = "secret"
+regexes = [
+  '''(?i)^(?:linuxbrew|runner|ubuntu|debian|alpine|centos|fedora|ec2-user|admin|vscode|codespace|gitpod|node|app|appuser|nonroot|www-data|postgres|mysql|redis|docker|podman|builder|ci|jenkins|gitlab-runner|shared|guest|user|username|usuario|youruser|your-user|you|example|sample|placeholder|test|alice|bob|foo|bar|name|me|dev|owner)$''',
+]
+
+[[rules]]
+id = "personal-email-address"
+description = "Endereço de e-mail pessoal de provedor de consumo"
+regex = '''(?i)\b([a-z0-9._%+-]+)@(?:gmail\.com|googlemail\.com|outlook\.com|hotmail\.com|live\.com|icloud\.com|me\.com|mac\.com|proton\.me|protonmail\.com|pm\.me|yahoo\.com(?:\.br)?|uol\.com\.br|bol\.com\.br|terra\.com\.br|ig\.com\.br|globo\.com|fastmail\.com|tutanota\.com|tuta\.io|hey\.com)\b'''
+secretGroup = 1
+[[rules.allowlists]]
+regexTarget = "secret"
+regexes = [
+  '''(?i)^(?:user|username|usuario|email|seu-email|nome|example|sample|test|tester|demo|placeholder|foo|bar|baz|alice|bob|john\.doe|jane\.doe|your\.?email|you)$''',
+]
+
+[[rules]]
+id = "tailscale-hostname"
+description = "Hostname privado de tailnet Tailscale (*.ts.net)"
+regex = '''(?i)\b([a-z0-9-]+\.[a-z0-9-]+)\.ts\.net\b'''
+secretGroup = 1
+[[rules.allowlists]]
+regexTarget = "secret"
+regexes = [
+  '''(?i)\.(?:example|sample|placeholder|your-tailnet|tailnet)$''',
+]
+
+[[rules]]
+id = "tailscale-cgnat-ip"
+description = "Endereço IPv4 privado da faixa CGNAT/Tailscale (100.64.0.0/10)"
+regex = '''\b100\.(?:6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7])\.(?:25[0-5]|2[0-4][0-9]|1?[0-9]{1,2})\.(?:25[0-5]|2[0-4][0-9]|1?[0-9]{1,2})\b'''
+[[rules.allowlists]]
+regexTarget = "match"
+regexes = [
+  '''^100\.64\.0\.0$''',
+]
