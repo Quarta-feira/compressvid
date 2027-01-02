@@ -9,6 +9,9 @@ from decimal import Decimal
 from pathlib import Path
 from unittest import mock
 
+# Keep direct script execution (`python3 tests/test_cli.py`) working without PYTHONPATH=src.
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+
 from compressvid import cli
 from compressvid.runner import RunConfig, RunCounts, RunResult
 from compressvid.updater import UpdateCheckResult
