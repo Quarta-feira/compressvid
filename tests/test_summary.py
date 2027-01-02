@@ -5,6 +5,7 @@ import unittest
 from decimal import Decimal
 from pathlib import Path
 
+# Keep direct script execution (`python3 tests/test_summary.py`) working without PYTHONPATH=src.
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from compressvid.summary import RunCounts, build_run_summary, format_size
