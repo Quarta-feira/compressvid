@@ -9,8 +9,6 @@ from decimal import Decimal
 from pathlib import Path
 from unittest import mock
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-
 from compressvid import cli
 from compressvid.runner import RunConfig, RunCounts, RunResult
 from compressvid.updater import UpdateCheckResult
